@@ -2,6 +2,10 @@
 
 ## Ukrainian speech at 235× real time
 
+> 🎙️ **[Try the live demo](https://holostts-exact.pp.ua/)**<br>
+> Enter your own Ukrainian text and see how fast it speaks.<br>
+> *Hosted on my personal RTX 3090. Availability may vary.*
+
 **10.3% less RAM and 14.1% less VRAM** than my original HolosTTS setup with the `HEURISTIC` decoder.
 
 Across 300 calls after warm-up on a single RTX 3090, my local prototype took **48.61 ms** on average to synthesize **11.43 seconds of speech**. I timed the entire path from Ukrainian text to a complete WAV in memory, including normalization, stress placement and phonetic transcription.
