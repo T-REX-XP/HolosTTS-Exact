@@ -1,0 +1,11 @@
+/models/
+/.venv*/
+*.npz
+*.pt
+*.onnx
+*.wav
+*.so
+*.cubin
+*.inc
+.env
+.env.*

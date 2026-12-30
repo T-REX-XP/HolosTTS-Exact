@@ -1,0 +1,18 @@
+# Reference environment, Linux x86_64 with Python 3.12
+numpy==2.4.6
+holos-tts-onnx==0.4
+onnxruntime-gpu[cuda,cudnn]==1.32.0
+huggingface_hub==2.7.0
+ukrainian-tn==0.7.0
+ukrainian-word-stress==1.1.1
+ipa-uk @ https://codeload.github.com/patriotyk/ipa-uk/zip/3faf05ec50fd4880965b6c76f8e479a4f82117f5#sha256=247ed1a5ac07c986c9962c4a8b3de4f079b72b231c8d4679927259824f0ed12d
+stanza==1.15.1
+torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.9.1%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=7417d8c565f219d3455654cb431c6d892a3eb40246055e14d645422de13b9ea1
+nvidia-cublas==13.11.0.59
+nvidia-cuda-nvrtc==13.5.79
+nvidia-cuda-runtime==13.5.76
+nvidia-cudnn-cu13==9.29.0.40
+nvidia-cufft==12.5.0.65
+nvidia-curand==10.4.5.76
+nvidia-nvjitlink==13.5.79
+protobuf==7.37.0

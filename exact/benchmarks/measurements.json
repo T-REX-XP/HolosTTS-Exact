@@ -1,0 +1,98 @@
+{
+  "calls_per_pass": 60,
+  "audio_seconds_per_pass": 686,
+  "extra_checks_per_audit": 27,
+  "previous_optimized_init_ms": 14416.984,
+  "repeatability": {
+    "heuristic": {
+      "pairs": 60,
+      "decoder_input_match": 60,
+      "float_output_match": 0,
+      "header_match": 60,
+      "wav_match": 50,
+      "frames": 16464000,
+      "different_samples": 16,
+      "max_abs_pcm": 1
+    },
+    "default": {
+      "pairs": 60,
+      "decoder_input_match": 60,
+      "float_output_match": 60,
+      "header_match": 60,
+      "wav_match": 60,
+      "frames": 16464000,
+      "different_samples": 0,
+      "max_abs_pcm": 0
+    },
+    "across_modes": {
+      "pairs": 60,
+      "wav_match": 0
+    }
+  },
+  "audit": {
+    "heuristic": {
+      "pass_ms": [
+        21453.8107,
+        21490.3217,
+        21463.5086
+      ],
+      "init_ms": 4347.04,
+      "rss_kib": 2438460,
+      "vram_mib": 2144,
+      "tensor_matches": 0,
+      "wav_matches": 0
+    },
+    "default": {
+      "pass_ms": [
+        20692.8332
+      ],
+      "init_ms": 4607.003,
+      "rss_kib": 2136456,
+      "vram_mib": 1922
+    },
+    "exact_1": {
+      "pass_ms": [
+        2931.3429,
+        2904.9494,
+        2916.5263
+      ],
+      "init_ms": 12303.524,
+      "rss_kib": 2187752,
+      "vram_mib": 1842,
+      "tensor_matches": 207,
+      "wav_matches": 207
+    },
+    "exact_2": {
+      "pass_ms": [
+        2943.6419,
+        2920.903,
+        2963.1597
+      ],
+      "init_ms": 12342.767,
+      "rss_kib": 2186304,
+      "vram_mib": 1842,
+      "tensor_matches": 207,
+      "wav_matches": 207
+    }
+  },
+  "steady": {
+    "previous": {
+      "pass_ms": [
+        2933.1037682,
+        2900.1482865,
+        2908.2589697,
+        2932.1153769,
+        2920.3379462
+      ]
+    },
+    "exact": {
+      "pass_ms": [
+        2920.4388426,
+        2908.6216686,
+        2914.9472429,
+        2920.8828786,
+        2917.5544842
+      ]
+    }
+  }
+}

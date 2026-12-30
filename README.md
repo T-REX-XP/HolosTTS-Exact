@@ -1,3 +1,62 @@
+# HolosTTS Exact
+
+## Ukrainian speech at 235× real time
+
+**10.3% less RAM and 14.1% less VRAM** than my original HolosTTS setup with the `HEURISTIC` decoder.
+
+Across 300 calls after warm-up on a single RTX 3090, my local prototype took **48.61 ms** on average to synthesize **11.43 seconds of speech**. I timed the entire path from Ukrainian text to a complete WAV in memory, including normalization, stress placement and phonetic transcription.
+
+[Українською](exact/README.uk.md) · [Build and compare](exact/README.md) · [Measurements](exact/benchmarks/README.md)
+
+[Serhiy Stetskovych](https://github.com/patriotyk) created [HolosTTS](https://github.com/patriotyk/HolosTTS). I wanted to see how much faster I could make his model run by optimizing inference without losing a single bit of audio quality. That’s how this fork came about. I use Serhiy’s [original FP32 ONNX files](https://huggingface.co/patriotyk/HolosTTS/tree/5d40fbaa99e55ebd3359a161bc86728ffdbd5c5f/onnx) unchanged.
+
+## Why I chose `DEFAULT` as the reference
+
+First I checked whether the original HolosTTS could reproduce its own output. I synthesized each of 60 utterances twice with the same voice and speaking rate. With `HEURISTIC`, the decoder received identical input bytes each time, yet its floating-point output differed in all 60 pairs. After rounding to 16-bit PCM, **10 of 60 WAV pairs still differed**.
+
+If a byte changed after an optimization, I couldn’t tell whether my edit caused it or the original decoder would have produced a different result on its own.
+
+I switched only the decoder’s cuDNN convolution algorithm selection to `DEFAULT`, leaving the encoder and prosody stages on `HEURISTIC`. On my machine, **all 60 pairs matched bit for bit**, both before rounding and in the complete WAV files. I used that configuration of the original HolosTTS 0.4 as my reference. [See the repeatability test](exact/benchmarks/README.md#decoder-repeatability).
+
+## What “Exact” means
+
+I started Exact twice, each time in a fresh process. Within each run, I synthesized the same set of 60 utterances three times. That gave me **3 passes × 60 utterances = 180 syntheses** per run. I also ran 27 checks with different combinations of text, voice and speaking rate.
+
+In each run, **all 207 WAVs matched the reference byte for byte**, including their headers. On the first pass of 60 inputs, mean synthesis time fell from **344.88 ms to 48.96 ms** (7.04×). These measurements cover the tested inputs and software stack.
+
+My earlier setup used `HEURISTIC`. The three-pass speedup against that setup was 7.33×. Its WAVs differed from the `DEFAULT` reference. [See the separate tests, startup cost and memory use](exact/benchmarks/README.md).
+
+## Memory
+
+For the memory comparison, I ran HolosTTS with `HEURISTIC` once and Exact twice. In each run, I measured RAM and VRAM at the end of the third pass. For each Exact metric, the table shows the higher of the two readings.
+
+| Memory | HolosTTS with `HEURISTIC` | Exact | Reduction |
+| --- | ---: | ---: | ---: |
+| Process RAM (RSS) | 2,381 MiB | 2,136 MiB | **10.3%** |
+| GPU memory (VRAM) | 2,144 MiB | 1,842 MiB | **14.1%** |
+
+## What I changed
+
+- I check the stress dictionary before asking Stanza for grammatical features, then compute only the features needed to resolve ambiguous words.
+- I reuse convolution plans in the encoder and prosody stages and run independent decoder branches on separate CUDA streams.
+- I cache the outputs of 233 voice-dependent graph nodes for up to eight voices. Every request still synthesizes fresh audio.
+
+The [experimental code](exact/) targets full WAV generation on Linux with an RTX 3090. The figures above come from my local prototype. The standalone version still needs a full GPU comparison. You can [check your own text](exact/README.md#compare-a-recording) before relying on bitwise agreement.
+
+Please read the [voice-use notes and third-party notices](exact/THIRD_PARTY.md) before using the preset voices.
+
+**The trade-off is a longer startup.** On my RTX 3090, Exact took about **12.3 seconds** to [get ready for the first request](exact/benchmarks/README.md#one-time-startup), compared with **4.35 seconds** for my original `HEURISTIC` setup. I keep the synthesizer running so subsequent requests skip the warm-up.
+
+**Serhiy, you’ve built a wonderful model!** I like how natural Ukrainian sounds in HolosTTS. That’s the sound I wanted to preserve down to the last bit. Thank you for sharing your work with the community!
+
+— [Vasyl Sup](https://github.com/soopve)
+
+---
+
+**Original documentation by [Serhiy Stetskovych and the HolosTTS contributors](https://github.com/patriotyk/HolosTTS/tree/86c5b32cbb217ca030a15f8331f36ea9b85ff7d5)**
+
+The text below is the unmodified upstream README. Its first-person statements, platform support and streaming benchmarks refer to the original project.
+
 # HolosTTS
 
 HolosTTS is an open-source Ukrainian text-to-speech model, with the best balance of quality and speed (the first audio chunk in 3 ms on an RTX 5090 or in 5 ms on an RTX 3090). It has preset voices and clones a voice from an audio sample. It produces mono audio at **24 kHz** and supports streaming. It runs on PyTorch, or without PyTorch on ONNX Runtime (CPU including INT8, CUDA and TensorRT), on MLX on Apple silicon, and on Android: on the GPU with LiteRT or on the CPU with ONNX Runtime.
