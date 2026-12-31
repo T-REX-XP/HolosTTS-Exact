@@ -8,7 +8,7 @@ from onnx import TensorProto, helper, numpy_helper
 import numpy as np
 
 
-def convert(source, destination):
+def convert(source, destination, frames=None):
     model = onnx.load(source)
     graph = model.graph
     if model.ir_version != 10 or [(o.domain, o.version) for o in model.opset_import] != [("", 20)]:
@@ -20,7 +20,7 @@ def convert(source, destination):
     inputs = list(graph.input)[2:]
     graph.ClearField("input")
     graph.input.extend([helper.make_tensor_value_info("index_select", TensorProto.FLOAT,
-                                                     [1, 512, "window_frames"]), *inputs])
+                                                     [1, 512, frames or "window_frames"]), *inputs])
     graph.initializer.append(numpy_helper.from_array(np.array(2, dtype=np.int64), "__holos_frame_axis"))
     nodes = []
     for node in graph.node:
@@ -72,6 +72,10 @@ def convert(source, destination):
     graph.node.extend(nodes)
     # The exporter records shape metadata from one example, so re-infer it.
     graph.ClearField("value_info")
+    if frames:
+        for value, length in zip(graph.input[1:4], (2 * frames, 2 * frames, 600 * frames)):
+            value.type.tensor_type.shape.dim[1].dim_value = length
+        graph.output[0].type.tensor_type.shape.dim[1].dim_value = 600 * frames
     used = {name for node in graph.node for name in node.input}
     for item in list(graph.initializer):
         if item.name not in used:

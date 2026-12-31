@@ -91,7 +91,8 @@ class HolosTTS:
         ``streaming`` loads the window decoder used by ``stream`` instead of
         the whole-utterance decoder; only the chosen decoder is downloaded.
         For a local streaming bundle, ``streaming_decoder`` can provide the
-        decoder session's ``run`` and ``get_providers`` methods.
+        decoder session's ``run`` and ``get_providers`` methods. Set
+        ``fixed_width`` on the external decoder to override window geometry.
         """
         if streaming_decoder is not None and (not streaming or not Path(model).expanduser().exists()):
             raise ValueError("An external streaming decoder requires a local streaming bundle")
@@ -600,11 +601,14 @@ class HolosTTS:
         context_frames = int(self.streaming["context_frames"])
         step = self.samples_per_frame
         (source,) = self.source_session.run(["source"], {"f0": encoded.f0})
+        fixed_width = getattr(self.decoder_session, "fixed_width", None)
+        if fixed_width is None:
+            fixed_width = self.decoder_session.get_providers()[0] in _GPU_PROVIDERS
         for start, end, window_start, window_end in self._stream_windows(
             encoded.frame_to_token.size,
             chunk_frames,
             context_frames,
-            fixed_width=self.decoder_session.get_providers()[0] in _GPU_PROVIDERS,
+            fixed_width=fixed_width,
         ):
             (audio,) = self.decoder_session.run(
                 ["audio"],

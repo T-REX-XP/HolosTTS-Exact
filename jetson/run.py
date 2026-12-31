@@ -3,6 +3,7 @@
 import argparse
 from contextlib import contextmanager, nullcontext
 import gzip
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -16,11 +17,29 @@ import wave
 import numpy as np
 import onnxruntime as ort
 
-from prepare import DEFAULT_CACHE, ORT_DIR, ROOT
+if __package__:
+    from .prepare import DEFAULT_CACHE, ORT_DIR, ROOT
+else:
+    from prepare import DEFAULT_CACHE, ORT_DIR, ROOT
 
-sys.path.insert(0, str(ROOT / "holos_onnx/python/src"))
-sys.path.insert(0, str(ROOT))
-from holos_onnx import HolosTTS
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+
+def holos_model_class():
+    # The app can have the upstream Holos package loaded for its legacy engines.
+    name = "_holos_exact_onnx"
+    if name not in sys.modules:
+        path = ROOT / "holos_onnx/python/src/holos_onnx/__init__.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        try:
+            spec.loader.exec_module(module)
+        except Exception:
+            del sys.modules[name]
+            raise
+    return sys.modules[name].HolosTTS
 
 
 class WindowSession:
@@ -104,9 +123,46 @@ def load_model(cache, frontend, window):
     options.intra_op_num_threads = 3
     options.inter_op_num_threads = 1
     options.add_session_config_entry("session.intra_op.allow_spinning", "0")
-    return HolosTTS(
+    return holos_model_class()(
         cache / frontend, streaming=True, session_options=options, streaming_decoder=window
     )
+
+
+class StreamingEngine:
+    """Keep the text frontend and native window session resident between jobs."""
+
+    rate = 24000
+    max_chars = 240
+
+    def __init__(self, cache, frontend, window_factory, voice_pack):
+        self.cache = Path(cache)
+        self.frontend = frontend
+        self.window_factory = window_factory
+        self.voice_pack = Path(voice_pack)
+        self.window = None
+        self.model = None
+
+    def stream(self, text, speaker, speed=1.0):
+        if self.model is None:
+            self.phonemize = build_text_frontend(self.cache, "fast")
+            with np.load(self.voice_pack, allow_pickle=False) as pack:
+                self.voices = dict(zip(pack["names"].tolist(), pack["values"]))
+            self.window = self.window_factory()
+            try:
+                self.model = load_model(self.cache, self.frontend, self.window)
+            except Exception:
+                self.close()
+                raise
+        phones = self.phonemize(text)
+        if not phones.strip():
+            raise ValueError("Text did not produce any phonemes")
+        yield from self.model.stream(phones, voice=self.voices[speaker], speed=speed)
+
+    def close(self):
+        self.model = None
+        if self.window is not None:
+            self.window.close()
+            self.window = None
 
 
 def pcm16(audio):
@@ -152,8 +208,8 @@ def synthesize(model, frontend, text, voice, speed, write):
     }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(window_factory=WindowSession, backends=("cuda", "cpu"), description=__doc__):
+    parser = argparse.ArgumentParser(description=description)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--text")
     source.add_argument("--text-file", type=Path, help="UTF-8 text file, or - for stdin")
@@ -162,7 +218,7 @@ def main():
     output.add_argument("--pcm-stdout", action="store_true", help="raw signed 16-bit mono at 24 kHz")
     parser.add_argument("--cache", type=Path, default=DEFAULT_CACHE)
     parser.add_argument("--frontend", choices=("int8", "fp32"), default="int8")
-    parser.add_argument("--backend", choices=("cuda", "cpu"), default="cuda")
+    parser.add_argument("--backend", choices=backends, default=backends[0])
     parser.add_argument("--ipa", choices=("fast", "reference"), default="fast")
     parser.add_argument("--phonemes", action="store_true", help="input is already Holos phonemes")
     parser.add_argument("--voice", help="Holos preset name")
@@ -191,7 +247,7 @@ def main():
         started = time.perf_counter()
         cache = args.cache.resolve()
         phonemize = identity if args.phonemes else build_text_frontend(cache, args.ipa)
-        with WindowSession(cache, args.backend, args.profile) as window:
+        with window_factory(cache, args.backend, args.profile) as window:
             model = load_model(cache, args.frontend, window)
             load_seconds = time.perf_counter() - started
             runs = []

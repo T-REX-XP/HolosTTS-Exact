@@ -55,7 +55,7 @@ def asset(path, url, *, existing=None, sha256=None):
         staged.replace(path)
 
 
-def prepare(cache, frontend, research):
+def prepare_frontend(cache, frontend, research=None):
     cache.mkdir(parents=True, exist_ok=True)
     model_url = f"https://huggingface.co/patriotyk/HolosTTS/resolve/{MODEL_REV}"
     folder = "onnx-int8" if frontend == "int8" else "onnx"
@@ -90,6 +90,32 @@ def prepare(cache, frontend, research):
                 subprocess.run(["git", "-C", str(clone), "checkout", "--detach", LILTTS_REV], check=True)
                 clone.replace(liltts)
 
+def prepare_decoder(cache, research=None):
+    decoder = cache / "decoder-legacy.onnx"
+    existing = research / "holos-accelerator/decoder_cuda.onnx" if research else None
+    if decoder.is_file():
+        return decoder
+    if existing and existing.is_file():
+        verify(existing, LEGACY_WINDOW_SHA256)
+        decoder.symlink_to(existing)
+    else:
+        source = cache / "decoder_window.onnx"
+        model_url = f"https://huggingface.co/patriotyk/HolosTTS/resolve/{MODEL_REV}"
+        asset(source, f"{model_url}/onnx/decoder_window.onnx", sha256=WINDOW_SHA256)
+        if __package__:
+            from .convert import convert
+        else:
+            from convert import convert
+
+        with tempfile.TemporaryDirectory(dir=cache) as work:
+            staged = Path(work) / decoder.name
+            convert(source, staged)
+            staged.replace(decoder)
+    return decoder
+
+
+def prepare(cache, frontend, research):
+    prepare_frontend(cache, frontend, research)
     runtime = cache / ORT_DIR
     if not (runtime / "lib/libonnxruntime.so").is_file():
         archive = cache / "ort-gpu.tar.bz2"
@@ -101,21 +127,7 @@ def prepare(cache, frontend, research):
             subprocess.run(["tar", "-xjf", str(archive), "-C", work], check=True)
             (Path(work) / ORT_DIR).replace(runtime)
 
-    decoder = cache / "decoder-legacy.onnx"
-    existing = research / "holos-accelerator/decoder_cuda.onnx" if research else None
-    if not decoder.is_file():
-        if existing and existing.is_file():
-            verify(existing, LEGACY_WINDOW_SHA256)
-            decoder.symlink_to(existing)
-        else:
-            source = cache / "decoder_window.onnx"
-            asset(source, f"{model_url}/onnx/decoder_window.onnx", sha256=WINDOW_SHA256)
-            from convert import convert
-
-            with tempfile.TemporaryDirectory(dir=cache) as work:
-                staged = Path(work) / decoder.name
-                convert(source, staged)
-                staged.replace(decoder)
+    prepare_decoder(cache, research)
 
     binary = cache / "holos_window"
     with tempfile.TemporaryDirectory(dir=cache) as work:

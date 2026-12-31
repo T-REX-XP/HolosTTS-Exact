@@ -1,6 +1,6 @@
 # HolosTTS Exact
 
-[Jetson Nano ARM64 port](jetson/README.md) with CUDA streaming support.
+[Jetson Nano CUDA streaming](jetson/README.md) · [Orange Pi CM5 RK3588 streaming](rk3588/README.md)
 
 ## Ukrainian speech at 235× real time
 
