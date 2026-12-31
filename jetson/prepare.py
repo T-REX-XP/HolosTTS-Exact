@@ -20,6 +20,7 @@ ORT_DIR = "onnxruntime-linux-aarch64-gpu-1.11.0"
 ORT_SHA256 = "36eded935551e23aead09d4173bdf0bd1e7b01fdec15d77f97d6e34029aa60d7"
 WINDOW_SHA256 = "d75b9820a694a8bd6468aa6925817603f0853e2f906afd34cb3723772f65ee64"
 LEGACY_WINDOW_SHA256 = "33661520fd6c12f47c2e2694aa3a81c308359fb5677ac805dfcc241cf393530e"
+STRESS_SHA256 = "49c4f452e063183c12859caf546d447ddd9268a83146a974c0f2205858cd3e39"
 FRONTEND_FILES = ("holos_onnx.json", "voices.npz", "encoder.onnx", "prosody.onnx", "source.onnx")
 
 
@@ -67,6 +68,7 @@ def prepare(cache, frontend, research):
         cache / "stress.bin.gz",
         f"https://huggingface.co/skypro1111/liltts/resolve/{STRESS_REV}/web/stress.bin.gz",
         existing=research / "models/liltts/stress.bin.gz" if research else None,
+        sha256=STRESS_SHA256,
     )
     liltts = cache / "liltts"
     if not liltts.exists():

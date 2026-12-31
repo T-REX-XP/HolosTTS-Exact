@@ -110,7 +110,7 @@ def load_model(cache, frontend, window):
 
 
 def pcm16(audio):
-    return np.rint(np.clip(audio, -1.0, 32767 / 32768) * 32768).astype("<i2").tobytes()
+    return np.rint(np.clip(audio, -1.0, 1.0) * 32767).astype("<i2").tobytes()
 
 
 @contextmanager

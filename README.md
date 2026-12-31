@@ -1,5 +1,7 @@
 # HolosTTS Exact
 
+[Jetson Nano ARM64 port](jetson/README.md) with CUDA streaming support.
+
 ## Ukrainian speech at 235× real time
 
 > 🎙️ **[Try the live demo](https://holostts-exact.pp.ua/)**<br>

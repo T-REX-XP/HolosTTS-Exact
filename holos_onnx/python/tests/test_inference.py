@@ -386,6 +386,20 @@ class ModeTest(unittest.TestCase):
                     HolosTTS(bundle, streaming=True)
         factory.assert_not_called()
 
+    def test_external_window_decoder_does_not_load_another_decoder(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            bundle = self._bundle(temp_dir, streaming=_STREAMING)
+            decoder = _FakeWindowDecoderSession()
+            decoder.get_providers = mock.Mock(return_value=["CUDAExecutionProvider"])
+            sessions = [_FakeEncoderSession(), _FakeProsodySession(), _FakeSourceSession()]
+            with mock.patch("holos_onnx.inference.ort.InferenceSession", side_effect=sessions) as factory:
+                runtime = HolosTTS(bundle, streaming=True, streaming_decoder=decoder)
+                audio = np.concatenate(list(runtime.stream("aaaa", trim_silence=False)))
+        self.assertEqual([Path(call.args[0]).name for call in factory.call_args_list],
+                         ["encoder.onnx", "prosody.onnx", "source.onnx"])
+        self.assertIn("CUDAExecutionProvider", runtime.providers)
+        np.testing.assert_array_equal(audio, np.arange(18 * 600, dtype=np.float32))
+
 
 class ModelResolutionTest(unittest.TestCase):
     def test_existing_local_path_is_used_without_download(self):
