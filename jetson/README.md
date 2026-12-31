@@ -34,7 +34,7 @@ The [sample text](sample.uk.txt) produced 7.785 seconds of audio with the defaul
 
 | Backend | First PCM | Synthesis time | Real-time factor |
 | --- | ---: | ---: | ---: |
-| CUDA | 2.34 s | 7.52 s | 0.97 |
-| CPU | 3.66 s | 23.99 s | 3.08 |
+| CUDA | 2.29 s | 7.45 s | 0.96 |
+| CPU | 3.68 s | 24.29 s | 3.12 |
 
-The CUDA trace recorded 1,728 convolution events on the GPU across three passes. The CPU and CUDA WAVs had equal lengths, a sample correlation above 0.999999999 and a maximum difference of one 16-bit PCM count. With a resident idle TTS service and both processes sharing memory, the first CUDA pass took 25.27 seconds after model load. Warm throughput is the more useful figure for consecutive utterances.
+A separate CUDA trace recorded 1,728 convolution events on the GPU across three passes. The CPU and CUDA WAVs had equal lengths, a sample correlation above 0.999999999 and a maximum difference of one 16-bit PCM count. In the clean install, model loading took 13.89 seconds and the first CUDA synthesis took another 12.84 seconds. The optional FP32 frontend also produced 7.785 seconds of raw PCM on the Nano.
