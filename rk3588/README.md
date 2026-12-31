@@ -12,3 +12,8 @@ python rk3588/run.py --text-file jetson/sample.uk.txt --backend cpu --wav refere
 ```
 
 Omit `--reuse-split` to compile the split in the build environment. Install `onnx` for the one-time dynamic CPU decoder conversion even when reusing the acoustic split. `--cpu-only` skips the split. Copy the completed `.jetson-cache` to the runtime installation if building separately. See the [Jetson guide](../jetson/README.md) for PCM and benchmarking options shared by both ports. RKNN inference uses reduced precision internally.
+
+On an Orange Pi CM5 with RKNN Runtime 2.5.0 and driver 0.9.8, the
+[sample](../jetson/sample.uk.txt) rendered 7.785 seconds of audio. The
+second NPU-assisted pass took 5.57 seconds with first PCM at 1.07
+seconds. A single CPU reference pass took 7.82 seconds after loading.
