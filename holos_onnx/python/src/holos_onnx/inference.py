@@ -76,6 +76,8 @@ class HolosTTS:
         revision: Optional[str] = None,
         cache_dir: Optional[Union[str, Path]] = None,
         token: Optional[Union[str, bool]] = None,
+        *,
+        streaming_decoder: Optional[Any] = None,
     ):
         """Load a bundle.
 
@@ -88,7 +90,11 @@ class HolosTTS:
 
         ``streaming`` loads the window decoder used by ``stream`` instead of
         the whole-utterance decoder; only the chosen decoder is downloaded.
+        For a local streaming bundle, ``streaming_decoder`` can provide the
+        decoder session's ``run`` and ``get_providers`` methods.
         """
+        if streaming_decoder is not None and (not streaming or not Path(model).expanduser().exists()):
+            raise ValueError("An external streaming decoder requires a local streaming bundle")
         model_path = self._resolve_model(model, streaming, revision, cache_dir, token)
         manifest_path = model_path if model_path.is_file() else model_path / _MANIFEST
         if not manifest_path.is_file():
@@ -115,7 +121,9 @@ class HolosTTS:
             if "streaming" not in self.manifest:
                 raise ValueError("This bundle has no streaming decoder; re-export it to use streaming=True")
             self.streaming = self.manifest["streaming"]
-            files.update(source=self.streaming["source"], decoder=self.streaming["decoder"])
+            files["source"] = self.streaming["source"]
+            if streaming_decoder is None:
+                files["decoder"] = self.streaming["decoder"]
         else:
             self.streaming = None
             files["decoder"] = self.manifest["decoder"]
@@ -132,8 +140,10 @@ class HolosTTS:
         self.encoder_session = loaded["encoder"]
         self.prosody_session = loaded["prosody"]
         self.source_session = loaded.get("source")
-        self.decoder_session = loaded["decoder"]
-        sessions = list(loaded.values())
+        self.decoder_session = loaded.get("decoder") if streaming_decoder is None else streaming_decoder
+        sessions = [*loaded.values()]
+        if streaming_decoder is not None:
+            sessions.append(streaming_decoder)
         self.providers = list(dict.fromkeys(
             provider
             for session in sessions
